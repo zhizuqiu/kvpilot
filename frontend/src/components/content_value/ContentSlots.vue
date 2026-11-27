@@ -22,10 +22,17 @@ import {
 const props = defineProps({
     server: String,
     pause: Boolean,
+    capabilities: {
+        type: Object,
+        default: () => ({}),
+    },
 })
 
 const i18n = useI18n()
 const themeVars = useThemeVars()
+
+const slotSupported = computed(() => props.capabilities?.clusterSlots !== false)
+const capabilityVersion = computed(() => props.capabilities?.version || '-')
 
 const OPTIONS_KEY = 'kvpilot.slotMigration'
 const DEFAULT_OPTIONS = {
@@ -202,7 +209,7 @@ const applyTask = (data) => {
 }
 
 const loadOverview = async () => {
-    if (loading.value) return
+    if (!slotSupported.value || loading.value) return
     loading.value = true
     try {
         const { success, data, msg } = await SlotOverview(props.server)
@@ -233,6 +240,7 @@ const loadOverview = async () => {
 }
 
 const refreshAll = () => {
+    if (!slotSupported.value) return
     loadOverview()
     topologyToken.value++
 }
@@ -518,6 +526,7 @@ const batchColumns = computed(() => [
 ])
 
 const loadTask = async () => {
+    if (!slotSupported.value) return
     const { success, data } = await GetSlotMigration(props.server)
     if (!success) return
     applyTask(data)
@@ -772,6 +781,7 @@ const columns = computed(() => [
 watch(params, () => localStorage.setItem(OPTIONS_KEY, JSON.stringify({ ...params })), { deep: true })
 
 onMounted(() => {
+    if (!slotSupported.value) return
     loadOverview()
     loadTask()
 })
@@ -822,7 +832,8 @@ watch(
             </n-button>
         </div>
 
-        <n-empty v-if="overview.mode !== 'cluster'" :description="$t('slot.not_cluster')" class="slot-empty" />
+        <n-empty v-if="!slotSupported" :description="$t('version.slots', { version: capabilityVersion })" class="slot-empty" />
+        <n-empty v-else-if="overview.mode !== 'cluster'" :description="$t('slot.not_cluster')" class="slot-empty" />
 
         <template v-else>
             <div class="slot-topology">

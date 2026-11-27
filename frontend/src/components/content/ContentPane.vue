@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { find, map, toUpper } from 'lodash'
 import useTabStore from 'stores/tab.js'
+import useBrowserStore from 'stores/browser.js'
 import ContentServerStatus from '@/components/content_value/ContentServerStatus.vue'
 import Status from '@/components/icons/Status.vue'
 import { useThemeVars } from 'naive-ui'
@@ -46,6 +47,8 @@ const props = defineProps({
 })
 
 const tabStore = useTabStore()
+const browserStore = useBrowserStore()
+const serverCapabilities = computed(() => browserStore.getCapabilities(props.server))
 const tab = computed(() =>
     map(tabStore.tabs, (item) => ({
         key: item.name,
@@ -188,6 +191,7 @@ watch(
                     </n-space>
                 </template>
                 <content-analysis
+                    :capabilities="serverCapabilities"
                     :pause="selectedSubTab !== BrowserTabType.Analysis.toString()"
                     :server="props.server" />
             </n-tab-pane>
@@ -224,6 +228,7 @@ watch(
                     </n-space>
                 </template>
                 <content-slots
+                    :capabilities="serverCapabilities"
                     :pause="selectedSubTab !== BrowserTabType.Slot.toString()"
                     :server="props.server" />
             </n-tab-pane>
@@ -304,7 +309,10 @@ watch(
                         <span>{{ $t('interface.sub_tab.acl') }}</span>
                     </n-space>
                 </template>
-                <content-acl :pause="selectedSubTab !== BrowserTabType.Acl.toString()" :server="props.server" />
+                <content-acl
+                    :capabilities="serverCapabilities"
+                    :pause="selectedSubTab !== BrowserTabType.Acl.toString()"
+                    :server="props.server" />
             </n-tab-pane>
             <!-- config pane -->
             <n-tab-pane :name="BrowserTabType.Config.toString()" display-directive="show:lazy">

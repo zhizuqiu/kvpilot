@@ -914,5 +914,12 @@
     "batch_parse_fail": "슬롯 번호를 해석할 수 없습니다: {text}",
     "batch_slots_placeholder": "0-6, 8, 10-12",
     "dist_hotspot": "핫스팟 기준: 중앙값 {n} 키 · 1× 가장 연함, 2× 가장 진함"
+  },
+  "version": {
+    "acl": "ACL 관리는 Redis 6.0 이상이 필요합니다 (현재 {version})",
+    "acl_dryrun": "권한 드라이런은 Redis 7.0 이상이 필요합니다 (현재 {version})",
+    "big_key": "빅 키 스캔은 Redis 4.0 이상이 필요합니다 (현재 {version})",
+    "slots": "클러스터 슬롯 관리는 Redis 3.0.6 이상이 필요합니다 (현재 {version})",
+    "mixed": "클러스터 노드 버전이 다릅니다. 가장 낮은 {version} 기준으로 판단합니다"
   }
 }

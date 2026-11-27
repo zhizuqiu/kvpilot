@@ -47,13 +47,15 @@ type entryCursor struct {
 }
 
 type connectionItem struct {
-	client      redis.UniversalClient
-	ctx         context.Context
-	cancelFunc  context.CancelFunc
-	cursor      map[int]uint64      // current cursor of databases
-	entryCursor map[int]entryCursor // current entry cursor of databases
-	stepSize    int64
-	db          int // current database index
+	client       redis.UniversalClient
+	ctx          context.Context
+	cancelFunc   context.CancelFunc
+	cursor       map[int]uint64      // current cursor of databases
+	entryCursor  map[int]entryCursor // current entry cursor of databases
+	stepSize     int64
+	db           int // current database index
+	version      redis2.Version
+	capabilities redisCapabilities
 }
 
 type browserService struct {
@@ -250,12 +252,26 @@ func (b *browserService) OpenConnection(name string) (resp types.JSResp) {
 		}
 	}
 
+	// 计算功能能力；集群取所有主节点最低版本，混合版本时统一按最低版本判断。
+	effective := redis2.ParseVersion(version)
+	mixed := false
+	if cluster != nil {
+		if minVersion, isMixed := b.clusterMinVersion(item.ctx, cluster, version); !minVersion.IsZero() {
+			effective = minVersion
+			mixed = isMixed
+		}
+	}
+	item.version = effective
+	item.capabilities = capabilitiesForVersion(effective)
+	item.capabilities.Mixed = mixed
+
 	resp.Success = true
 	resp.Data = map[string]any{
-		"db":      dbs,
-		"view":    selConn.KeyView,
-		"lastDB":  selConn.LastDB,
-		"version": version,
+		"db":           dbs,
+		"view":         selConn.KeyView,
+		"lastDB":       selConn.LastDB,
+		"version":      version,
+		"capabilities": item.capabilities,
 	}
 	return
 }

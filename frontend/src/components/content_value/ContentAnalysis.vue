@@ -16,10 +16,17 @@ import ContentKeyspace from '@/components/content_value/ContentKeyspace.vue'
 const props = defineProps({
     server: String,
     pause: Boolean,
+    capabilities: {
+        type: Object,
+        default: () => ({}),
+    },
 })
 
 const i18n = useI18n()
 const themeVars = useThemeVars()
+
+const bigKeySupported = computed(() => props.capabilities?.memoryUsage !== false)
+const capabilityVersion = computed(() => props.capabilities?.version || '-')
 
 const options = reactive({
     sampleSize: 1000,
@@ -169,6 +176,7 @@ const poll = async () => {
 }
 
 const load = async () => {
+    if (!bigKeySupported.value) return
     const { success, data } = await GetBigKeyScan(props.server)
     if (!success) return
     apply(data)
@@ -179,7 +187,7 @@ const load = async () => {
 }
 
 const start = async () => {
-    if (starting.value || running.value) return
+    if (!bigKeySupported.value || starting.value || running.value) return
     starting.value = true
     clearTimer()
     try {
@@ -251,7 +259,9 @@ const exportCsv = async () => {
     }
 }
 
-onMounted(() => load())
+onMounted(() => {
+    if (bigKeySupported.value) load()
+})
 onUnmounted(() => clearTimer())
 
 watch(
@@ -283,6 +293,8 @@ watch(
         </div>
 
         <div v-show="section === 'bigkey'" class="analysis-section flex-box-v">
+        <n-empty v-if="!bigKeySupported" :description="$t('version.big_key', { version: capabilityVersion })" class="analysis-version-notice" />
+        <template v-else>
         <div class="analysis-header flex-box-h">
             <span class="analysis-title">{{ $t('analysis.title') }}</span>
             <n-tag v-if="task.found" size="small" :bordered="false" type="info">
@@ -385,6 +397,7 @@ watch(
                 </template>
             </n-data-table>
         </div>
+        </template>
         </div>
 
         <div v-show="section === 'keyspace'" class="analysis-section flex-box-v">
@@ -405,6 +418,10 @@ watch(
     align-items: center;
     gap: 8px;
     margin-bottom: 10px;
+}
+
+.analysis-version-notice {
+    margin-top: 60px;
 }
 
 .analysis-section {

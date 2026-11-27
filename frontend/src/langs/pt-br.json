@@ -914,5 +914,12 @@
     "batch_parse_fail": "Expressão de slot inválida: {text}",
     "batch_slots_placeholder": "0-6, 8, 10-12",
     "dist_hotspot": "Referência de ponto quente: mediana {n} chaves · 1× mais claro, 2× mais escuro"
+  },
+  "version": {
+    "acl": "O gerenciamento de ACL requer Redis 6.0 ou superior (atual {version})",
+    "acl_dryrun": "O teste de permissões requer Redis 7.0 ou superior (atual {version})",
+    "big_key": "A varredura de big keys requer Redis 4.0 ou superior (atual {version})",
+    "slots": "O gerenciamento de slots do cluster requer Redis 3.0.6 ou superior (atual {version})",
+    "mixed": "Os nós do cluster têm versões diferentes; os recursos usam a menor ({version})"
   }
 }

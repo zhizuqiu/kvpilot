@@ -136,6 +136,9 @@ func (b *browserService) AclOverview(name string) (resp types.JSResp) {
 		resp.Msg = err.Error()
 		return
 	}
+	if r, ok := b.checkCapability(item, item.capabilities.ACL, "ACL management", "6.0"); !ok {
+		return r
+	}
 	client, ctx := item.client, item.ctx
 
 	whoamiResults := b.aclAllShards(ctx, client, "ACL", "WHOAMI")
@@ -450,6 +453,9 @@ func (b *browserService) AclDryRun(name, user string, command []string) (resp ty
 	if err != nil {
 		resp.Msg = err.Error()
 		return
+	}
+	if r, ok := b.checkCapability(item, item.capabilities.ACLDryRun, "ACL permission dry-run", "7.0"); !ok {
+		return r
 	}
 	client, ctx := item.client, item.ctx
 

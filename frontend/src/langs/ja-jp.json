@@ -914,5 +914,12 @@
     "batch_parse_fail": "スロット指定を解析できません：{text}",
     "batch_slots_placeholder": "0-6, 8, 10-12",
     "dist_hotspot": "ホットスポット基準：中央値 {n} キー · 1× 最も淡く、2× 最も濃い"
+  },
+  "version": {
+    "acl": "ACL 管理には Redis 6.0 以上が必要です（現在 {version}）",
+    "acl_dryrun": "権限のドライランには Redis 7.0 以上が必要です（現在 {version}）",
+    "big_key": "ビッグキー検索には Redis 4.0 以上が必要です（現在 {version}）",
+    "slots": "クラスタスロット管理には Redis 3.0.6 以上が必要です（現在 {version}）",
+    "mixed": "クラスタノードのバージョンが異なります。最も低い {version} で判定します"
   }
 }

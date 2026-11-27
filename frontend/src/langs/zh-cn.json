@@ -914,5 +914,12 @@
     "batch_parse_fail": "无法解析槽位号：{text}",
     "batch_slots_placeholder": "0-6, 8, 10-12",
     "dist_hotspot": "热点基准：中位数 {n} 键 · 1× 最浅，2× 最深"
+  },
+  "version": {
+    "acl": "ACL 管理需要 Redis 6.0 及以上（当前 {version}）",
+    "acl_dryrun": "权限试算需要 Redis 7.0 及以上（当前 {version}）",
+    "big_key": "大 key 扫描需要 Redis 4.0 及以上（当前 {version}）",
+    "slots": "集群槽位管理需要 Redis 3.0.6 及以上（当前 {version}）",
+    "mixed": "集群节点版本不一致，功能按最低版本 {version} 判断"
   }
 }

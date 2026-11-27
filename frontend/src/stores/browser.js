@@ -135,6 +135,15 @@ const useBrowserStore = defineStore('browser', {
         },
 
         /**
+         * 获取连接的功能能力；缺失时返回空对象，界面按“未限制”处理。
+         * @param {string} server
+         */
+        getCapabilities(server) {
+            const serverInst = this.servers[server]
+            return serverInst?.capabilities || {}
+        },
+
+        /**
          * get database by server name and database index
          * @param {string} server
          * @param {number} db
@@ -252,7 +261,7 @@ const useBrowserStore = defineStore('browser', {
             // if (connNode == null) {
             //     throw new Error('no such connection')
             // }
-            const { db, view = KeyViewType.Tree, lastDB, version } = data
+            const { db, view = KeyViewType.Tree, lastDB, version, capabilities = {} } = data
             if (isEmpty(db)) {
                 throw new Error('no db loaded')
             }
@@ -262,6 +271,7 @@ const useBrowserStore = defineStore('browser', {
                 db: -1,
                 viewType: view,
                 version,
+                capabilities,
             })
             /** @type {Object.<number,RedisDatabaseItem>} **/
             const databases = {}

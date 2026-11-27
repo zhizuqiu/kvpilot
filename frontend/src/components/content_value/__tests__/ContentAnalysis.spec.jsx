@@ -39,14 +39,14 @@ const bigKey = (overrides = {}) => ({
     ...overrides,
 })
 
-const mountAnalysis = async () => {
+const mountAnalysis = async (capabilities = {}) => {
     window.$message = { warning: vi.fn(), error: vi.fn(), success: vi.fn(), info: vi.fn() }
     const i18n = createI18n({ legacy: false, locale: 'zh-cn', messages: { 'zh-cn': zhCn } })
     const wrapper = mount(
         {
             render: () =>
                 h(NConfigProvider, null, () =>
-                    h(NMessageProvider, null, () => h(ContentAnalysis, { server: 'test-server' }))
+                    h(NMessageProvider, null, () => h(ContentAnalysis, { server: 'test-server', capabilities }))
                 ),
         },
         { global: { plugins: [i18n] } }
@@ -61,6 +61,16 @@ const bodyRows = (wrapper) => wrapper.findAll('.n-data-table-tbody .n-data-table
 const findButton = (wrapper, text) => wrapper.findAll('button').find((button) => button.text().includes(text))
 
 describe('ContentAnalysis', () => {
+    it('Redis 3.x 时禁用大 key 扫描并提示需要 4.0', async () => {
+        const wrapper = await mountAnalysis({ memoryUsage: false, version: '3.2.7' })
+
+        expect(wrapper.text()).toContain('大 key 扫描需要 Redis 4.0 及以上（当前 3.2.7）')
+        expect(api.GetBigKeyScan).not.toHaveBeenCalled()
+        expect(findButton(wrapper, '开始分析')).toBeUndefined()
+
+        wrapper.unmount()
+    })
+
     beforeEach(() => {
         vi.clearAllMocks()
         api.GetBigKeyScan.mockResolvedValue({ success: true, data: progress() })

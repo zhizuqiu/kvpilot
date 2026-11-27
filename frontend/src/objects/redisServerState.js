@@ -42,6 +42,7 @@ export class RedisServerState {
         viewType = KeyViewType.Tree,
         nodeMap = new Map(),
         version = '',
+        capabilities = {},
     }) {
         this.name = name
         this.db = db
@@ -55,6 +56,7 @@ export class RedisServerState {
         this.viewType = viewType
         this.nodeMap = nodeMap
         this.version = version
+        this.capabilities = capabilities
         this.decodeHistory = new Map()
         this.decodeHistoryLimit = 100
         this.getRoot()

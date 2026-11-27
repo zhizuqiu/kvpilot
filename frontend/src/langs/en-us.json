@@ -914,5 +914,12 @@
     "batch_parse_fail": "Invalid slot expression: {text}",
     "batch_slots_placeholder": "0-6, 8, 10-12",
     "dist_hotspot": "Hotspot baseline: median {n} keys · 1× lightest, 2× darkest"
+  },
+  "version": {
+    "acl": "ACL management requires Redis 6.0 or later (current {version})",
+    "acl_dryrun": "Permission dry-run requires Redis 7.0 or later (current {version})",
+    "big_key": "Big key scan requires Redis 4.0 or later (current {version})",
+    "slots": "Cluster slot management requires Redis 3.0.6 or later (current {version})",
+    "mixed": "Cluster nodes report different versions; features use the lowest ({version})"
   }
 }

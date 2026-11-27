@@ -466,6 +466,9 @@ func (b *browserService) PreviewSlotMigration(server, sourceID, targetID string,
 		resp.Msg = err.Error()
 		return
 	}
+	if r, ok := b.checkCapability(item, item.capabilities.ClusterSlots, "cluster slot management", "3.0.6"); !ok {
+		return r
+	}
 	if slot < 0 || slot > 16383 {
 		resp.Msg = "slot out of range"
 		return
@@ -653,6 +656,13 @@ func (b *browserService) StartSlotMigration(server, sourceID, targetID string, s
 	item, err := b.getRedisClient(server, -1)
 	if err != nil {
 		resp.Msg = err.Error()
+		return
+	}
+	if r, ok := b.checkCapability(item, item.capabilities.ClusterSlots, "cluster slot management", "3.0.6"); !ok {
+		return r
+	}
+	if connectionUsername(item.client) != "" && !item.capabilities.MigrateAuth2 {
+		resp.Msg = fmt.Sprintf("slot migration with an ACL user requires Redis 6.0 or later (current %s)", item.capabilities.Version)
 		return
 	}
 
@@ -1652,6 +1662,13 @@ func (b *browserService) StartSlotRebalance(server string, moves []slotMove, opt
 	item, err := b.getRedisClient(server, -1)
 	if err != nil {
 		resp.Msg = err.Error()
+		return
+	}
+	if r, ok := b.checkCapability(item, item.capabilities.ClusterSlots, "cluster slot management", "3.0.6"); !ok {
+		return r
+	}
+	if connectionUsername(item.client) != "" && !item.capabilities.MigrateAuth2 {
+		resp.Msg = fmt.Sprintf("slot migration with an ACL user requires Redis 6.0 or later (current %s)", item.capabilities.Version)
 		return
 	}
 

@@ -72,12 +72,12 @@ const taskData = (overrides = {}) => ({
     ...overrides,
 })
 
-const mountSlots = async () => {
+const mountSlots = async (capabilities = {}) => {
     window.$message = { warning: vi.fn(), error: vi.fn(), success: vi.fn(), info: vi.fn() }
     window.$dialog = { warning: vi.fn((msg, cb) => cb && cb()) }
     const i18n = createI18n({ legacy: false, locale: 'zh-cn', messages: { 'zh-cn': zhCn } })
     const wrapper = mount(ContentSlots, {
-        props: { server: 'test-server', pause: false },
+        props: { server: 'test-server', pause: false, capabilities },
         global: { plugins: [i18n] },
     })
     await flushPromises()
@@ -93,6 +93,15 @@ const switchTab = async (wrapper, label) => {
 }
 
 describe('ContentSlots', () => {
+    it('Redis 3.0.5 时禁用集群槽位管理并提示需要 3.0.6', async () => {
+        const wrapper = await mountSlots({ clusterSlots: false, version: '3.0.5' })
+
+        expect(wrapper.text()).toContain('集群槽位管理需要 Redis 3.0.6 及以上（当前 3.0.5）')
+        expect(api.SlotOverview).not.toHaveBeenCalled()
+
+        wrapper.unmount()
+    })
+
     beforeEach(() => {
         vi.clearAllMocks()
         api.SlotOverview.mockResolvedValue(overviewData())

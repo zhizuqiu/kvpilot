@@ -914,5 +914,12 @@
     "batch_parse_fail": "Slot ifadesi geçersiz: {text}",
     "batch_slots_placeholder": "0-6, 8, 10-12",
     "dist_hotspot": "Sıcak nokta temeli: medyan {n} anahtar · 1× en açık, 2× en koyu"
+  },
+  "version": {
+    "acl": "ACL yönetimi Redis 6.0 veya üstünü gerektirir (mevcut {version})",
+    "acl_dryrun": "İzin denemesi Redis 7.0 veya üstünü gerektirir (mevcut {version})",
+    "big_key": "Büyük anahtar taraması Redis 4.0 veya üstünü gerektirir (mevcut {version})",
+    "slots": "Küme slot yönetimi Redis 3.0.6 veya üstünü gerektirir (mevcut {version})",
+    "mixed": "Küme düğümlerinin sürümleri farklı; özellikler en düşük sürümü ({version}) kullanır"
   }
 }

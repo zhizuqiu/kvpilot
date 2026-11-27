@@ -287,6 +287,9 @@ func (b *browserService) StartBigKeyScan(server string, sampleSize, thresholdMB 
 		resp.Msg = err.Error()
 		return
 	}
+	if r, ok := b.checkCapability(item, item.capabilities.MemoryUsage, "big key scan", "4.0"); !ok {
+		return r
+	}
 
 	b.bigKeyMutex.Lock()
 	if b.bigKeyTasks == nil {

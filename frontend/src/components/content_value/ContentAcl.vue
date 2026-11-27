@@ -37,10 +37,18 @@ import {
 const props = defineProps({
     server: String,
     pause: Boolean,
+    capabilities: {
+        type: Object,
+        default: () => ({}),
+    },
 })
 
 const i18n = useI18n()
 const themeVars = useThemeVars()
+
+const aclSupported = computed(() => props.capabilities?.acl !== false)
+const dryRunSupported = computed(() => props.capabilities?.aclDryRun !== false)
+const capabilityVersion = computed(() => props.capabilities?.version || '-')
 
 const loading = ref(false)
 const whoami = ref('')
@@ -103,7 +111,7 @@ const fillForm = (data) => {
 }
 
 const loadOverview = async (silent = false) => {
-    if (loading.value) return
+    if (!aclSupported.value || loading.value) return
     loading.value = true
     try {
         const { success, data, msg } = await AclOverview(props.server)
@@ -141,11 +149,13 @@ const loadDetail = async (user) => {
 }
 
 const loadCategories = async () => {
+    if (!aclSupported.value) return
     const { success, data } = await AclCategories(props.server)
     if (success) categories.value = data || []
 }
 
 const loadLogs = async () => {
+    if (!aclSupported.value) return
     logLoading.value = true
     try {
         const { success, data } = await AclLog(props.server, 20)
@@ -247,7 +257,7 @@ watch(dirty, (isDirty) => {
 })
 
 const runDryRun = async () => {
-    if (dirty.value) return
+    if (!dryRunSupported.value || dirty.value) return
     const parts = dryCommand.value.trim().split(/\s+/).filter((i) => i !== '')
     if (parts.length === 0 || !selected.value) return
     dryLoading.value = true
@@ -287,12 +297,13 @@ const rulePreview = computed(() => {
 })
 
 onMounted(() => {
+    if (!aclSupported.value) return
     loadOverview()
     loadCategories()
 })
 
 watch(tab, (value) => {
-    if (value === 'log') loadLogs()
+    if (value === 'log' && aclSupported.value) loadLogs()
 })
 
 watch(
@@ -305,7 +316,10 @@ watch(
 
 <template>
     <div class="acl-pane flex-box-v">
-        <div class="acl-header flex-box-h">
+        <div v-if="!aclSupported" class="acl-version-notice">
+            <n-empty :description="$t('version.acl', { version: capabilityVersion })" />
+        </div>
+        <div v-if="aclSupported" class="acl-header flex-box-h">
             <span class="acl-whoami">{{ $t('acl.whoami') }}: <b>{{ whoami || '-' }}</b></span>
             <n-tag size="small" :bordered="false" type="info">{{ $t('acl.user_count', { n: totalUsers }) }}</n-tag>
             <n-tag v-if="nodeCount > 1" size="small" :bordered="false">{{ $t('acl.node_count', { n: nodeCount }) }}</n-tag>
@@ -320,7 +334,7 @@ watch(
             </n-button>
         </div>
 
-        <n-tabs v-model:value="tab" class="flex-item-expand acl-tabs" display-directive="show:lazy" size="small" type="line">
+        <n-tabs v-if="aclSupported" v-model:value="tab" class="flex-item-expand acl-tabs" display-directive="show:lazy" size="small" type="line">
             <n-tab-pane :tab="$t('acl.users')" name="users">
                 <div class="acl-layout flex-box-h">
                     <aside class="acl-user-list">
@@ -524,12 +538,13 @@ watch(
                                                 :placeholder="$t('acl.dryrun_placeholder')"
                                                 size="small"
                                                 @keyup.enter="runDryRun" />
-                                            <n-button size="small" type="primary" :disabled="dirty" :loading="dryLoading" @click="runDryRun">
+                                            <n-button size="small" type="primary" :disabled="dirty || !dryRunSupported" :loading="dryLoading" @click="runDryRun">
                                                 <template #icon><n-icon :component="Play" /></template>
                                                 {{ $t('acl.run') }}
                                             </n-button>
                                         </div>
                                         <span v-if="dirty" class="hint">{{ $t('acl.test_dirty_hint') }}</span>
+                                        <span v-if="!dryRunSupported" class="hint">{{ $t('version.acl_dryrun', { version: capabilityVersion }) }}</span>
                                         <div v-if="dryResult" class="dryrun-result" :class="dryResult.allowed ? 'ok' : 'denied'">
                                             {{ dryResult.allowed ? $t('acl.dryrun_allowed') : $t('acl.dryrun_denied') }}
                                             <span v-if="!dryResult.allowed"> — {{ dryResult.message }}</span>
@@ -574,6 +589,10 @@ watch(
 </template>
 
 <style lang="scss" scoped>
+.acl-version-notice {
+    margin-top: 60px;
+}
+
 .acl-pane {
     padding: 12px;
     height: 100%;

@@ -62,6 +62,24 @@ also provides a web version that can be deployed via Docker.</strong>
 * Maintenance actions: per-master BGSAVE with progress, SLOWLOG reset.
 * Cluster slot management: per-slot key distribution map, batch migration with range paste and multi-select, and rebalancing by slot count or key count.
 
+## Compatibility
+
+KVPilot keeps a low baseline and only gates features that depend on newer Redis commands:
+
+| Feature | Minimum version |
+| --- | --- |
+| Core browsing, CLI, slow log, pub/sub | Redis 2.8+ |
+| Session management (`CLIENT KILL ID`) | Redis 2.8.12+ |
+| Cluster topology and slot distribution | Redis 3.0+ |
+| Cluster slot migration and rebalance | Redis 3.0.6+ |
+| Big key scan (`MEMORY USAGE`) | Redis 4.0+ |
+| ACL management | Redis 6.0+ |
+| ACL permission dry-run | Redis 7.0+ |
+
+In a cluster with mixed node versions, feature checks use the lowest version across masters. For
+Redis-compatible servers, the detected `valkey_version` / `redis_version` is used as a hint; if a
+command is still unsupported, the server error is shown instead of silently degrading.
+
 ## Cluster Operations
 
 KVPilot includes read-only cluster inspection and controlled slot operations for Redis Cluster:

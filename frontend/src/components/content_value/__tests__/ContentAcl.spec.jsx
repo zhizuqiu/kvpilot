@@ -60,14 +60,14 @@ const setupGlobals = () => {
     return { dialog, message }
 }
 
-const mountAcl = async () => {
+const mountAcl = async (capabilities = {}) => {
     const { dialog, message } = setupGlobals()
     const i18n = createI18n({ legacy: false, locale: 'zh-cn', messages: { 'zh-cn': zhCn } })
     const wrapper = mount(
         {
             render: () => (
                 <NConfigProvider>
-                    <ContentAcl server="test-server" />
+                    <ContentAcl capabilities={capabilities} server="test-server" />
                 </NConfigProvider>
             ),
         },
@@ -98,6 +98,26 @@ beforeEach(() => {
 })
 
 describe('ContentAcl', () => {
+    it('Redis 5.x 时展示版本提示且不请求 ACL 接口', async () => {
+        const { wrapper } = await mountAcl({ acl: false, version: '5.0.14' })
+
+        expect(wrapper.text()).toContain('ACL 管理需要 Redis 6.0 及以上（当前 5.0.14）')
+        expect(api.AclOverview).not.toHaveBeenCalled()
+
+        wrapper.unmount()
+    })
+
+    it('Redis 6.x 时禁用权限试算并提示需要 7.0', async () => {
+        const { wrapper } = await mountAcl({ acl: true, aclDryRun: false, version: '6.2.6' })
+        await selectUser(wrapper, 'app')
+
+        const runButton = buttonByText(wrapper, '测试')
+        expect(runButton.attributes('disabled')).toBeDefined()
+        expect(wrapper.text()).toContain('权限试算需要 Redis 7.0 及以上（当前 6.2.6）')
+
+        wrapper.unmount()
+    })
+
     it('挂载后加载用户列表并展示当前连接用户与节点数', async () => {
         const { wrapper } = await mountAcl()
 
@@ -260,7 +280,7 @@ describe('ContentAcl', () => {
             {
                 render: () => (
                     <NConfigProvider>
-                        <ContentAcl server="test-server" />
+                        <ContentAcl capabilities={{}} server="test-server" />
                     </NConfigProvider>
                 ),
             },
