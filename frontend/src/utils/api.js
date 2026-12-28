@@ -87,11 +87,14 @@ export function SaveRefreshInterval(name, interval) {
     return post('/connection/save-refresh-interval', { name, interval })
 }
 
-export async function ExportConnections() {
+export async function ExportConnections(names = []) {
     // Web mode: trigger browser download of connections zip
     try {
         const resp = await fetch(`${API_BASE}/connection/export-download`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             credentials: 'same-origin',
+            body: JSON.stringify({ names }),
         })
         if (resp.status === 401) {
             window.dispatchEvent(new Event('rdm:unauthorized'))

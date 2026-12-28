@@ -50,7 +50,7 @@ also provides a web version that can be deployed via Docker.</strong>
 * Support real-time commands monitoring.
 * Support import/export data.
 * Support publish/subscribe.
-* Support import/export connection profile.
+* Import connection profiles and export selected connections by group or individually. See the [connection export notes](docs/connection-export.md).
 * Custom data encoder and decoder for value
   display ([Here are the instructions](https://github.com/zhizuqiu/kvpilot/blob/main/docs/custom-decoder.md)).
 * Deployment topology for standalone, master-replica, sentinel and cluster.
@@ -221,6 +221,8 @@ docker run -d --name kvpilot \
 | `ADMIN_PASSWORD`    | Login password                                                                               | -       |
 | `SESSION_TTL`       | Login session lifetime, in Go duration format (for example `24h`)                            | `24h`   |
 | `PORT`              | Backend listen port inside the container; nginx exposes `8086`                               | `8088`  |
+| `API_BASIC_AUTH_USERNAME` | Optional username for HTTP Basic Auth on native APIs                                    | -       |
+| `API_BASIC_AUTH_PASSWORD` | Optional password for HTTP Basic Auth on native APIs                                    | -       |
 
 Connections and preferences are stored under `/app/tinyrdm`. Keep that volume before upgrading or
 recreating the container. Web mode uses a single administrator account; put it behind HTTPS when
@@ -233,7 +235,7 @@ aimed at users who still rely on the open-source desktop client and need to keep
 new Redis / KV compatible implementations.
 
 - Scope: bug fixes, dependency and security updates, Redis protocol/command compatibility, cluster slot operations, and hardening of the web mode
-- Current release: 1.3.0 (based on Tiny RDM 1.2.7)
+- Current release: 1.4.0 (based on Tiny RDM 1.2.7)
 - Non-goals: major UI redesigns, chasing features of the closed-source successor (Redisee)
 - Maintenance: issue/PR driven, see [Contributing](#contributing)
 - License: GPL-3.0; unofficial derivative work, not affiliated with Tiny Craft

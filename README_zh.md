@@ -47,7 +47,7 @@
 * 支持命令实时监控
 * 支持导入/导出数据
 * 支持发布订阅
-* 支持导入/导出连接配置
+* 支持导入连接配置，并按分组或单个连接勾选导出，详见[连接导出说明](docs/connection-export.md)
 * 自定义数据展示编码/解码([这是操作指引](https://github.com/zhizuqiu/kvpilot/blob/main/docs/custom-decoder.md))
 * 部署拓扑视图，支持单机/主从/哨兵/集群
 * 可视化 ACL 管理，支持权限试算与拒绝日志
@@ -227,7 +227,7 @@ KVPilot 是 [Tiny RDM](https://github.com/tiny-craft/tiny-rdm) 1.2.7 的社区�
 面向仍在使用开源桌面客户端、且需要跟进新 Redis / KV 兼容实现的用户。
 
 - 项目范围：缺陷修复、依赖安全升级、Redis 协议与命令兼容、集群槽位运维、Web 模式加固
-- 当前版本：1.3.0（基于 Tiny RDM 1.2.7）
+- 当前版本：1.4.0（基于 Tiny RDM 1.2.7）
 - 非目标：不做界面大改、不追上游闭源版本（Redisee）的功能
 - 维护方式：Issue / PR 驱动，见 [参与贡献](#参与贡献)
 - 许可证：GPL-3.0，非官方衍生版本，与 Tiny Craft 无隶属关系

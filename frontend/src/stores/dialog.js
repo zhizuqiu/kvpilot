@@ -71,6 +71,8 @@ const useDialogStore = defineStore('dialog', {
         },
         exportKeyDialogVisible: false,
 
+        exportConnectionsDialogVisible: false,
+
         importKeyParam: {
             server: '',
             db: 0,
@@ -239,6 +241,13 @@ const useDialogStore = defineStore('dialog', {
         },
         closeExportKeyDialog() {
             this.exportKeyDialogVisible = false
+        },
+
+        openExportConnectionsDialog() {
+            this.exportConnectionsDialogVisible = true
+        },
+        closeExportConnectionsDialog() {
+            this.exportConnectionsDialogVisible = false
         },
 
         /**

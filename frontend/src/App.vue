@@ -19,6 +19,7 @@ import { darkThemeOverrides, themeOverrides } from '@/utils/theme.js'
 import AboutDialog from '@/components/dialogs/AboutDialog.vue'
 import FlushDbDialog from '@/components/dialogs/FlushDbDialog.vue'
 import ExportKeyDialog from '@/components/dialogs/ExportKeyDialog.vue'
+import ExportConnectionsDialog from '@/components/dialogs/ExportConnectionsDialog.vue'
 import ImportKeyDialog from '@/components/dialogs/ImportKeyDialog.vue'
 import DecoderDialog from '@/components/dialogs/DecoderDialog.vue'
 import { isWeb } from '@/utils/platform.js'
@@ -196,6 +197,7 @@ watch(
                 <rename-key-dialog />
                 <delete-key-dialog />
                 <export-key-dialog />
+                <export-connections-dialog />
                 <import-key-dialog />
                 <flush-db-dialog />
                 <set-ttl-dialog />

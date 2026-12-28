@@ -31,7 +31,7 @@ const onSelectOptions = async (select) => {
             await connectionStore.initConnections(true)
             break
         case 'export':
-            await connectionStore.exportConnections()
+            dialogStore.openExportConnectionsDialog()
             break
     }
 }

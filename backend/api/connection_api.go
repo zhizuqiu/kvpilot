@@ -26,8 +26,8 @@ func registerConnectionRoutes(rg *gin.RouterGroup) {
 
 	g.POST("/save", func(c *gin.Context) {
 		var req struct {
-			Name   string                 `json:"name"`
-			Param  types.ConnectionConfig `json:"param"`
+			Name  string                 `json:"name"`
+			Param types.ConnectionConfig `json:"param"`
 		}
 		if err := c.ShouldBindJSON(&req); err != nil {
 			c.JSON(http.StatusBadRequest, types.JSResp{Msg: "invalid request"})
@@ -115,16 +115,30 @@ func registerConnectionRoutes(rg *gin.RouterGroup) {
 	})
 
 	g.POST("/export", func(c *gin.Context) {
-		c.JSON(http.StatusOK, services.Connection().ExportConnections())
+		var req struct {
+			Names []string `json:"names"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, types.JSResp{Msg: "invalid request"})
+			return
+		}
+		c.JSON(http.StatusOK, services.Connection().ExportConnections(req.Names))
 	})
 
 	g.POST("/import", func(c *gin.Context) {
 		c.JSON(http.StatusOK, services.Connection().ImportConnections())
 	})
 
-	// Web-specific: download connections as zip file
-	g.GET("/export-download", func(c *gin.Context) {
-		data, filename, err := services.Connection().ExportConnectionsToBytes()
+	// Web-specific: download selected connections as a zip file.
+	g.POST("/export-download", func(c *gin.Context) {
+		var req struct {
+			Names []string `json:"names"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, types.JSResp{Msg: "invalid request"})
+			return
+		}
+		data, filename, err := services.Connection().ExportConnectionsToBytes(req.Names)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, types.JSResp{Msg: "export failed"})
 			return

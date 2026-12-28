@@ -15,37 +15,14 @@ import (
 	"github.com/vrischmann/userdir"
 )
 
-// ExportConnectionsToBytes exports connections as zip bytes for web download
-func (c *connectionService) ExportConnectionsToBytes() ([]byte, string, error) {
-	const connectionFilename = "connections.yaml"
+// ExportConnectionsToBytes exports selected connections as zip bytes for web download.
+func (c *connectionService) ExportConnectionsToBytes(names []string) ([]byte, string, error) {
 	filename := "connections_" + time.Now().Format("20060102150405") + ".zip"
-
-	inputFile, err := os.Open(path.Join(userdir.GetConfigHome(), consts.APP_DATA_FOLDER, connectionFilename))
+	data, err := c.exportConnectionsArchive(names)
 	if err != nil {
 		return nil, "", err
 	}
-	defer inputFile.Close()
-
-	var buf bytes.Buffer
-	zipWriter := zip.NewWriter(&buf)
-
-	headerWriter, err := zipWriter.CreateHeader(&zip.FileHeader{
-		Name:   connectionFilename,
-		Method: zip.Deflate,
-	})
-	if err != nil {
-		return nil, "", err
-	}
-
-	if _, err = io.Copy(headerWriter, inputFile); err != nil {
-		return nil, "", err
-	}
-
-	if err = zipWriter.Close(); err != nil {
-		return nil, "", err
-	}
-
-	return buf.Bytes(), filename, nil
+	return data, filename, nil
 }
 
 // ImportConnectionsFromBytes imports connections from uploaded zip bytes

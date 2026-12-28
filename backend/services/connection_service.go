@@ -545,8 +545,14 @@ func (c *connectionService) SaveRefreshInterval(name string, interval int) (resp
 	return
 }
 
-// ExportConnections export connections to zip file
-func (c *connectionService) ExportConnections() (resp types.JSResp) {
+// ExportConnections exports selected connections to a zip file.
+func (c *connectionService) ExportConnections(names []string) (resp types.JSResp) {
+	data, err := c.exportConnectionsArchive(names)
+	if err != nil {
+		resp.Msg = err.Error()
+		return
+	}
+
 	defaultFileName := "connections_" + time.Now().Format("20060102150405") + ".zip"
 	filepath, err := SaveFileDialog(c.ctx, SaveDialogOptions{
 		ShowHiddenFiles: true,
@@ -562,35 +568,7 @@ func (c *connectionService) ExportConnections() (resp types.JSResp) {
 		return
 	}
 
-	// compress the connections profile with zip
-	const connectionFilename = "connections.yaml"
-	inputFile, err := os.Open(path.Join(userdir.GetConfigHome(), consts.APP_DATA_FOLDER, connectionFilename))
-	if err != nil {
-		resp.Msg = err.Error()
-		return
-	}
-	defer inputFile.Close()
-
-	outputFile, err := os.Create(filepath)
-	if err != nil {
-		resp.Msg = err.Error()
-		return
-	}
-	defer outputFile.Close()
-
-	zipWriter := zip.NewWriter(outputFile)
-	defer zipWriter.Close()
-
-	headerWriter, err := zipWriter.CreateHeader(&zip.FileHeader{
-		Name:   connectionFilename,
-		Method: zip.Deflate,
-	})
-	if err != nil {
-		resp.Msg = err.Error()
-		return
-	}
-
-	if _, err = io.Copy(headerWriter, inputFile); err != nil {
+	if err = os.WriteFile(filepath, data, 0o600); err != nil {
 		resp.Msg = err.Error()
 		return
 	}

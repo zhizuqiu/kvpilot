@@ -420,22 +420,20 @@ const useConnectionStore = defineStore('connections', {
 
         /**
          * export connections to zip
-         * @return {Promise<void>}
+         * @param {string[]} names
+         * @return {Promise<boolean>}
          */
-        async exportConnections() {
-            const {
-                success,
-                msg,
-                data: { path = '' },
-            } = await ExportConnections()
+        async exportConnections(names) {
+            const { success, msg } = await ExportConnections(names)
             if (!success) {
                 if (!isEmpty(msg)) {
                     $message.error(msg)
                 }
-                return
+                return false
             }
 
             $message.success(i18nGlobal.t('dialogue.handle_succ'))
+            return true
         },
 
         /**
