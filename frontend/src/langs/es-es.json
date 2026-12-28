@@ -722,7 +722,8 @@
     "export": "Exportar CSV",
     "exported": "{n} filas exportadas",
     "export_fail": "Error al exportar",
-    "load_fail": "Error al recopilar el espacio de claves"
+    "load_fail": "Error al recopilar el espacio de claves",
+    "stale": "Falló la actualización. Se muestra el último resultado correcto."
   },
   "health": {
     "title": "Comprobación de estado",

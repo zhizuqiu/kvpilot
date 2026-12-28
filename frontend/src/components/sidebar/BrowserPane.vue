@@ -55,7 +55,6 @@ const dbSelectOptions = computed(() => {
     const hasPattern = !isEmpty(filterForm.pattern)
     return map(dblist, ({ db, alias, keyCount, maxKeys }) => {
         keyCount = Math.max(0, keyCount)
-        maxKeys = Math.max(keyCount, maxKeys)
         let label
         if (!isEmpty(alias)) {
             // has alias
@@ -63,14 +62,19 @@ const dbSelectOptions = computed(() => {
         } else {
             label = `db${db}`
         }
-        if (props.db === db) {
-            if (hasPattern) {
-                label += ` (${keyCount})`
-            } else {
-                label += ` (${keyCount}/${maxKeys})`
-            }
+        if (maxKeys < 0) {
+            label += props.db === db ? ` (${keyCount}/—)` : ' (—)'
         } else {
-            label += ` (${maxKeys})`
+            maxKeys = Math.max(keyCount, maxKeys)
+            if (props.db === db) {
+                if (hasPattern) {
+                    label += ` (${keyCount})`
+                } else {
+                    label += ` (${keyCount}/${maxKeys})`
+                }
+            } else {
+                label += ` (${maxKeys})`
+            }
         }
         return {
             value: db,

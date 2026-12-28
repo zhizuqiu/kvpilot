@@ -722,7 +722,8 @@
     "export": "Export CSV",
     "exported": "Exported {n} rows",
     "export_fail": "Export failed",
-    "load_fail": "Failed to collect keyspace stats"
+    "load_fail": "Failed to collect keyspace stats",
+    "stale": "Refresh failed, showing the last successful result"
   },
   "health": {
     "title": "Health check",

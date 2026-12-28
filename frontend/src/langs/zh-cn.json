@@ -722,7 +722,8 @@
     "export": "导出 CSV",
     "exported": "已导出 {n} 条",
     "export_fail": "导出失败",
-    "load_fail": "键空间统计失败"
+    "load_fail": "键空间统计失败",
+    "stale": "更新失败，当前显示上次成功结果"
   },
   "health": {
     "title": "巡检",

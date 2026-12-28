@@ -131,8 +131,9 @@ func (b *browserService) OpenConnection(name string) (resp types.JSResp) {
 	}
 
 	client, ctx := item.client, item.ctx
+	cluster, isCluster := client.(*redis.ClusterClient)
 	var totaldb int
-	if selConn.DBFilterType == "" || selConn.DBFilterType == "none" {
+	if !isCluster && (selConn.DBFilterType == "" || selConn.DBFilterType == "none") {
 		// get total databases
 		if config, err := client.ConfigGet(ctx, "databases").Result(); err == nil {
 			if total, err := strconv.Atoi(config["databases"]); err == nil {
@@ -144,22 +145,23 @@ func (b *browserService) OpenConnection(name string) (resp types.JSResp) {
 	// parse all db, response content like below
 	var dbs []types.ConnectionDB
 	var clusterKeyCount int64
-	cluster, isCluster := client.(*redis.ClusterClient)
 	if isCluster {
-		var keyCount atomic.Int64
-		err = cluster.ForEachMaster(ctx, func(ctx context.Context, cli *redis.Client) error {
-			if size, serr := cli.DBSize(ctx).Result(); serr != nil {
-				return serr
-			} else {
-				keyCount.Add(size)
-			}
+		// Initial DB size is a display hint. A failed shard must not block opening
+		// the connection, and -1 keeps the sidebar from presenting a partial sum as exact.
+		var sizeMutex sync.Mutex
+		results := make([]clusterDBSizeResult, 0)
+		iterationCtx, cancelIteration := context.WithTimeout(ctx, clusterDiscoveryTimeout)
+		iterationErr := cluster.ForEachMaster(iterationCtx, func(ctx context.Context, cli *redis.Client) error {
+			sizeCtx, cancel := context.WithTimeout(ctx, clusterDBSizeProbeTimeout)
+			size, sizeErr := cli.DBSize(sizeCtx).Result()
+			cancel()
+			sizeMutex.Lock()
+			results = append(results, clusterDBSizeResult{keys: size, err: sizeErr})
+			sizeMutex.Unlock()
 			return nil
 		})
-		if err != nil {
-			resp.Msg = "get db size error:" + err.Error()
-			return
-		}
-		clusterKeyCount = keyCount.Load()
+		cancelIteration()
+		clusterKeyCount, _ = summarizeClusterDBSizes(results, iterationErr)
 
 		// only one database in cluster mode
 		dbs = []types.ConnectionDB{
@@ -240,15 +242,18 @@ func (b *browserService) OpenConnection(name string) (resp types.JSResp) {
 		}
 	}
 
-	// get redis server version
+	// Get a single node version for standalone clients. Cluster capabilities are
+	// calculated from all reachable masters below to avoid random INFO routing.
 	var version string
-	if res, err := client.Info(ctx, "server").Result(); err == nil || errors.Is(err, redis.Nil) {
-		info := b.parseInfo(res)
-		serverInfo := maputil.Get(info, "Server", map[string]string{})
-		// Prefer valkey_version if present, fallback to redis_version
-		version = maputil.Get(serverInfo, "valkey_version", "")
-		if version == "" {
-			version = maputil.Get(serverInfo, "redis_version", "1.0.0")
+	if !isCluster {
+		if res, err := client.Info(ctx, "server").Result(); err == nil || errors.Is(err, redis.Nil) {
+			info := b.parseInfo(res)
+			serverInfo := maputil.Get(info, "Server", map[string]string{})
+			// Prefer valkey_version if present, fallback to redis_version
+			version = maputil.Get(serverInfo, "valkey_version", "")
+			if version == "" {
+				version = maputil.Get(serverInfo, "redis_version", "1.0.0")
+			}
 		}
 	}
 
@@ -256,8 +261,9 @@ func (b *browserService) OpenConnection(name string) (resp types.JSResp) {
 	effective := redis2.ParseVersion(version)
 	mixed := false
 	if cluster != nil {
-		if minVersion, isMixed := b.clusterMinVersion(item.ctx, cluster, version); !minVersion.IsZero() {
+		if minVersion, isMixed := b.clusterMinVersion(item.ctx, cluster, ""); !minVersion.IsZero() {
 			effective = minVersion
+			version = minVersion.Raw
 			mixed = isMixed
 		}
 	}
@@ -409,12 +415,6 @@ func (b *browserService) getRedisClient2(server string, db int) (item *connectio
 	return
 }
 
-// load current database size
-func (b *browserService) loadDBSize(ctx context.Context, client redis.UniversalClient) int64 {
-	keyCount, _ := client.DBSize(ctx).Result()
-	return keyCount
-}
-
 // save current scan cursor
 func (b *browserService) setClientCursor(server string, db int, cursor uint64) {
 	if _, ok := b.connMap[server]; ok {
@@ -495,7 +495,10 @@ func (b *browserService) OpenDatabase(server string, db int) (resp types.JSResp)
 		return
 	}
 	client, ctx := item.client, item.ctx
-	maxKeys := b.loadDBSize(ctx, client)
+	maxKeys, sizeErr := client.DBSize(ctx).Result()
+	if sizeErr != nil {
+		maxKeys = -1
+	}
 
 	resp.Success = true
 	resp.Data = map[string]any{
@@ -621,7 +624,10 @@ func (b *browserService) LoadNextKeys(server string, db int, match, keyType stri
 		}
 		b.setClientCursor(server, db, cursor)
 		if fullScan {
-			maxKeys = b.loadDBSize(ctx, client)
+			maxKeys, err = client.DBSize(ctx).Result()
+			if err != nil {
+				maxKeys = -1
+			}
 		} else {
 			maxKeys = int64(len(matchKeys))
 		}
@@ -662,7 +668,10 @@ func (b *browserService) LoadNextAllKeys(server string, db int, match, keyType s
 		}
 		b.setClientCursor(server, db, 0)
 		if fullScan {
-			maxKeys = b.loadDBSize(ctx, client)
+			maxKeys, err = client.DBSize(ctx).Result()
+			if err != nil {
+				maxKeys = -1
+			}
 		} else {
 			maxKeys = int64(len(matchKeys))
 		}

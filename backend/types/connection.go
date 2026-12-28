@@ -39,12 +39,13 @@ type Connection struct {
 type Connections []Connection
 
 type ConnectionDB struct {
-	Name    string `json:"name"`
-	Alias   string `json:"alias,omitempty"`
-	Index   int    `json:"index"`
-	MaxKeys int    `json:"maxKeys"`
-	Expires int    `json:"expires,omitempty"`
-	AvgTTL  int    `json:"avgTtl,omitempty"`
+	Name  string `json:"name"`
+	Alias string `json:"alias,omitempty"`
+	Index int    `json:"index"`
+	// MaxKeys is -1 when the database size could not be collected completely.
+	MaxKeys int `json:"maxKeys"`
+	Expires int `json:"expires,omitempty"`
+	AvgTTL  int `json:"avgTtl,omitempty"`
 }
 
 type ConnectionSSL struct {

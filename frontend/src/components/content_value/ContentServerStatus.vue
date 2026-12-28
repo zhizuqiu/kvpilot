@@ -5,14 +5,8 @@ import {
     get,
     isEmpty,
     map,
-    mapValues,
-    pickBy,
     random,
     slice,
-    split,
-    sum,
-    toArray,
-    toNumber,
 } from 'lodash'
 import { computed, h, onMounted, onUnmounted, reactive, ref, shallowRef, toRaw, watch } from 'vue'
 import IconButton from '@/components/common/IconButton.vue'
@@ -30,7 +24,8 @@ import { useI18n } from 'vue-i18n'
 import useConnectionStore from 'stores/connections.js'
 import ContentDeployTopology from '@/components/content_value/ContentDeployTopology.vue'
 import { toHumanReadable } from '@/utils/date.js'
-import { SaveSnapshot } from 'wailsjs/go/services/browserService.js'
+import { GetKeyspaceStats, SaveSnapshot } from 'wailsjs/go/services/browserService.js'
+import { summarizeKeyspaceStats } from '@/utils/key_count.js'
 
 const props = defineProps({
     server: String,
@@ -42,7 +37,27 @@ const prefStore = usePreferencesStore()
 const connectionStore = useConnectionStore()
 const i18n = useI18n()
 const themeVars = useThemeVars()
+const tooltipContentStyle = computed(() => ({
+    backgroundColor: themeVars.value.tableColor,
+    border: 'none',
+    boxShadow: 'none',
+    padding: '8px',
+}))
+const keyspaceTooltipContentStyle = computed(() => ({
+    ...tooltipContentStyle.value,
+    maxWidth: 'calc(100vw - 24px)',
+}))
+const tooltipThemeOverrides = { peers: { Popover: { boxShadow: 'none' } } }
 const serverInfo = ref({})
+const keyspaceInfo = reactive({
+    nodes: [],
+    databases: [],
+    unavailable: [],
+    loaded: false,
+    loading: false,
+    error: '',
+    lastAttemptAt: 0,
+})
 const pageState = reactive({
     autoRefresh: false,
     refreshInterval: 5,
@@ -53,6 +68,7 @@ const pageState = reactive({
 // 外层刷新令牌：手动刷新与自动刷新都会递增，用于驱动子页签（如部署拓扑）一起刷新
 const topologyToken = ref(0)
 const statusHistory = 5
+const keyspaceRefreshInterval = 30_000
 
 /**
  *
@@ -90,11 +106,45 @@ const refreshInfo = async (force) => {
                 serverInfo.value = info
                 _updateChart(info)
             }
+            if (!isEmpty(serverInfo.value)) {
+                await refreshKeyspaceInfo(force)
+            }
         } finally {
             pageState.loading = false
             pageState.autoLoading = false
             topologyToken.value++
         }
+    }
+}
+
+const refreshKeyspaceInfo = async (force = false) => {
+    if (keyspaceInfo.loading) {
+        return
+    }
+    const now = Date.now()
+    if (!force && keyspaceInfo.lastAttemptAt > 0 && now - keyspaceInfo.lastAttemptAt < keyspaceRefreshInterval) {
+        return
+    }
+
+    keyspaceInfo.loading = true
+    keyspaceInfo.lastAttemptAt = now
+    try {
+        const { success, data, msg } = await GetKeyspaceStats(props.server, 0)
+        if (!success) {
+            keyspaceInfo.error = msg || i18n.t('keyspace.load_fail')
+            return
+        }
+
+        const summary = summarizeKeyspaceStats(data)
+        keyspaceInfo.nodes = Array.isArray(data?.nodes) ? data.nodes : []
+        keyspaceInfo.databases = Array.isArray(data?.databases) ? data.databases : []
+        keyspaceInfo.unavailable = summary.unavailable
+        keyspaceInfo.loaded = true
+        keyspaceInfo.error = ''
+    } catch (error) {
+        keyspaceInfo.error = error?.message || i18n.t('keyspace.load_fail')
+    } finally {
+        keyspaceInfo.loading = false
     }
 }
 
@@ -295,18 +345,70 @@ const usedMemory = computed(() => {
     return [value, unit]
 })
 
+const keyspaceSummary = computed(() => summarizeKeyspaceStats(keyspaceInfo))
 const totalKeys = computed(() => {
-    const regex = /^db\d+$/
-    const result = pickBy(serverInfo.value['Keyspace'], (value, key) => {
-        return regex.test(key)
-    })
-    const nums = mapValues(result, (v) => {
-        const keys = split(v, ',', 1)[0]
-        const num = split(keys, '=', 2)[1]
-        return toNumber(num)
-    })
-    return sum(toArray(nums))
+    if (!keyspaceInfo.loaded || keyspaceSummary.value.status === 'unavailable' || keyspaceSummary.value.status === 'unknown') {
+        return '—'
+    }
+    return keyspaceSummary.value.totalKeys
 })
+const partialKeyCount = computed(() => keyspaceSummary.value.status === 'partial')
+const keyspaceWarningText = computed(() => {
+    if (keyspaceInfo.error) {
+        return i18n.t(keyspaceInfo.loaded ? 'keyspace.stale' : 'keyspace.load_fail')
+    }
+    if (keyspaceInfo.loaded && keyspaceSummary.value.status === 'partial') {
+        return i18n.t('keyspace.unavailable', { n: keyspaceInfo.unavailable.length })
+    }
+    if (keyspaceInfo.loaded && keyspaceSummary.value.status === 'unavailable') {
+        return i18n.t('keyspace.unavailable', { n: keyspaceInfo.unavailable.length })
+    }
+    if (keyspaceInfo.loaded && keyspaceSummary.value.status === 'unknown') {
+        return i18n.t('keyspace.load_fail')
+    }
+    return ''
+})
+const keyspaceDetailRows = computed(() => {
+    const rows = []
+    for (const node of keyspaceInfo.nodes) {
+        const databases = keyspaceInfo.databases.filter((row) => row.node === node)
+        if (databases.length === 0) {
+            rows.push({ node, db: '—', keys: 0 })
+            continue
+        }
+        rows.push(...databases)
+    }
+    for (const node of keyspaceInfo.unavailable) {
+        rows.push({ node, db: '—', keys: null, unavailable: true })
+    }
+    return rows
+})
+const keyspaceColumns = computed(() => [
+    {
+        title: () => i18n.t('keyspace.col_node'),
+        key: 'node',
+        width: 190,
+        ellipsis: { tooltip: true },
+    },
+    {
+        title: () => i18n.t('keyspace.col_db'),
+        key: 'db',
+        width: 70,
+    },
+    {
+        title: () => i18n.t('keyspace.col_keys'),
+        key: 'keys',
+        width: 110,
+        align: 'right',
+        render: (row) => (row.unavailable ? '—' : row.keys),
+    },
+])
+
+const onShowKeyspace = (show) => {
+    if (show) {
+        refreshKeyspaceInfo(true)
+    }
+}
 
 const tabVal = ref('activity')
 const infoFilter = reactive({
@@ -706,9 +808,11 @@ const clientTableColumns = computed(() => {
                         :value="get(serverInfo, 'Clients.connected_clients', '0')">
                         <template #suffix>
                             <n-tooltip
-                                :content-style="{ backgroundColor: themeVars.tableColor }"
+                                :content-style="tooltipContentStyle"
+                                :theme-overrides="tooltipThemeOverrides"
                                 trigger="click"
                                 width="70vw"
+                                raw
                                 @update-show="onShowClients">
                                 <template #trigger>
                                     <n-button :bordered="false" size="small">&LowerRightArrow;</n-button>
@@ -730,6 +834,86 @@ const clientTableColumns = computed(() => {
                     <n-statistic :value="totalKeys">
                         <template #label>
                             {{ $t('status.total_keys') }}
+                        </template>
+                        <template #prefix>
+                            <span v-if="partialKeyCount">≥</span>
+                        </template>
+                        <template #suffix>
+                            <n-space
+                                :size="4"
+                                align="center"
+                                :wrap="false"
+                                :wrap-item="false"
+                                class="key-count-actions"
+                                inline>
+                                <n-tooltip v-if="keyspaceWarningText" trigger="hover">
+                                    <template #trigger>
+                                        <n-tag
+                                            :aria-label="keyspaceWarningText"
+                                            :bordered="false"
+                                            size="small"
+                                            type="warning">
+                                            !
+                                        </n-tag>
+                                    </template>
+                                    {{ keyspaceWarningText }}
+                                </n-tooltip>
+                                <n-tooltip
+                                    :content-style="keyspaceTooltipContentStyle"
+                                    :theme-overrides="tooltipThemeOverrides"
+                                    raw
+                                    trigger="click"
+                                    placement="bottom-end"
+                                    :width="520"
+                                    @update-show="onShowKeyspace">
+                                    <template #trigger>
+                                        <n-button
+                                            :aria-label="$t('status.total_keys')"
+                                            :bordered="false"
+                                            class="key-count-details"
+                                            size="small">
+                                            &LowerRightArrow;
+                                        </n-button>
+                                    </template>
+                                    <n-space vertical :size="8">
+                                        <n-space align="center" justify="center" :size="8">
+                                            <n-text strong>{{ $t('keyspace.title') }}</n-text>
+                                            <n-button
+                                                :aria-label="$t('keyspace.refresh')"
+                                                circle
+                                                size="small"
+                                                text
+                                                @click.stop="refreshKeyspaceInfo(true)">
+                                                <template #icon>
+                                                    <n-icon :size="18"><refresh /></n-icon>
+                                                </template>
+                                            </n-button>
+                                        </n-space>
+                                        <n-data-table
+                                            :columns="keyspaceColumns"
+                                            :data="keyspaceDetailRows"
+                                            :loading="keyspaceInfo.loading"
+                                            :single-column="false"
+                                            :single-line="false"
+                                            max-height="50vh"
+                                            size="small"
+                                            striped>
+                                            <template #empty>
+                                                <n-empty :description="keyspaceInfo.error || $t('keyspace.empty')" size="small" />
+                                            </template>
+                                        </n-data-table>
+                                        <n-text v-if="keyspaceInfo.loaded && keyspaceInfo.unavailable.length" type="warning">
+                                            {{ $t('keyspace.unavailable', { n: keyspaceInfo.unavailable.length }) }}
+                                        </n-text>
+                                        <div
+                                            v-if="keyspaceInfo.loaded && keyspaceInfo.unavailable.length"
+                                            class="keyspace-unavailable">
+                                            <div v-for="addr in keyspaceInfo.unavailable" :key="addr">{{ addr }}</div>
+                                        </div>
+                                        <n-text v-if="keyspaceInfo.error" depth="3">{{ keyspaceInfo.error }}</n-text>
+                                    </n-space>
+                                </n-tooltip>
+                            </n-space>
                         </template>
                     </n-statistic>
                 </n-gi>
@@ -851,5 +1035,20 @@ const clientTableColumns = computed(() => {
         padding: 10px;
         box-sizing: border-box;
     }
+}
+
+.keyspace-unavailable {
+    max-height: 120px;
+    overflow: auto;
+    font-size: 12px;
+}
+
+.key-count-actions {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+
+.key-count-details {
+    flex: 0 0 auto;
 }
 </style>

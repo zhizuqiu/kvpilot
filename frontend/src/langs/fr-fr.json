@@ -722,7 +722,8 @@
     "export": "Exporter CSV",
     "exported": "{n} lignes exportées",
     "export_fail": "Échec de l'export",
-    "load_fail": "Échec de la collecte de l'espace de clés"
+    "load_fail": "Échec de la collecte de l'espace de clés",
+    "stale": "Échec de l’actualisation. Affichage du dernier résultat réussi."
   },
   "health": {
     "title": "Contrôle de santé",

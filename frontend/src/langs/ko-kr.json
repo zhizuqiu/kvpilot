@@ -722,7 +722,8 @@
     "export": "CSV 내보내기",
     "exported": "{n}개를 내보냈습니다",
     "export_fail": "내보내기 실패",
-    "load_fail": "키스페이스 집계 실패"
+    "load_fail": "키스페이스 집계 실패",
+    "stale": "새로고침에 실패하여 마지막으로 성공한 결과를 표시합니다."
   },
   "health": {
     "title": "상태 점검",

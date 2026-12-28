@@ -722,7 +722,8 @@
     "export": "匯出 CSV",
     "exported": "已匯出 {n} 條",
     "export_fail": "匯出失敗",
-    "load_fail": "鍵空間統計失敗"
+    "load_fail": "鍵空間統計失敗",
+    "stale": "更新失敗，目前顯示上次成功結果"
   },
   "health": {
     "title": "巡檢",

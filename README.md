@@ -57,7 +57,7 @@ also provides a web version that can be deployed via Docker.</strong>
 * Visual ACL management with permission dry-run and denial logs.
 * Visual configuration management: view and edit Redis parameters, with per-node comparison for clusters.
 * Session management with protection for master/replica/pub-sub connections.
-* Big key scan and keyspace statistics (types, TTL, prefixes) with CSV export.
+* Big key scan and keyspace statistics (types, TTL, prefixes) with CSV export. Cluster status totals aggregate per-master counts and mark incomplete results when nodes are unreachable. See the [cluster key count notes](docs/cluster-key-count.md).
 * Read-only cluster health checks with severity, reasons and suggestions.
 * Maintenance actions: per-master BGSAVE with progress, SLOWLOG reset.
 * Cluster slot management: per-slot key distribution map, batch migration with range paste and multi-select, and rebalancing by slot count or key count.
@@ -235,7 +235,7 @@ aimed at users who still rely on the open-source desktop client and need to keep
 new Redis / KV compatible implementations.
 
 - Scope: bug fixes, dependency and security updates, Redis protocol/command compatibility, cluster slot operations, and hardening of the web mode
-- Current release: 1.4.0 (based on Tiny RDM 1.2.7)
+- Current release: 1.5.0 (based on Tiny RDM 1.2.7)
 - Non-goals: major UI redesigns, chasing features of the closed-source successor (Redisee)
 - Maintenance: issue/PR driven, see [Contributing](#contributing)
 - License: GPL-3.0; unofficial derivative work, not affiliated with Tiny Craft

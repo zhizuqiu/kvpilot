@@ -97,7 +97,7 @@ export class RedisServerState {
      */
     updateDBKeyCount(db, updateVal) {
         const dbInst = this.databases[db]
-        if (dbInst != null) {
+        if (dbInst != null && dbInst.maxKeys >= 0) {
             dbInst.maxKeys = Math.max(0, dbInst.maxKeys + updateVal)
         }
     }
@@ -110,7 +110,7 @@ export class RedisServerState {
     setDBKeyCount(db, count) {
         const dbInst = this.databases[db]
         if (dbInst != null) {
-            dbInst.maxKeys = Math.max(0, count)
+            dbInst.maxKeys = count < 0 ? -1 : Math.max(0, count)
         }
     }
 

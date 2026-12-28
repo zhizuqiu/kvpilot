@@ -722,7 +722,8 @@
     "export": "Exportar CSV",
     "exported": "{n} linhas exportadas",
     "export_fail": "Falha ao exportar",
-    "load_fail": "Falha ao coletar o espaço de chaves"
+    "load_fail": "Falha ao coletar o espaço de chaves",
+    "stale": "A atualização falhou. Exibindo o último resultado obtido com sucesso."
   },
   "health": {
     "title": "Verificação de integridade",

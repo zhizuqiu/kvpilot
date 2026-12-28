@@ -722,7 +722,8 @@
     "export": "CSV dışa aktar",
     "exported": "{n} satır dışa aktarıldı",
     "export_fail": "Dışa aktarma başarısız",
-    "load_fail": "Anahtar uzayı toplanamadı"
+    "load_fail": "Anahtar uzayı toplanamadı",
+    "stale": "Yenileme başarısız oldu. Son başarılı sonuç gösteriliyor."
   },
   "health": {
     "title": "Sağlık kontrolü",
