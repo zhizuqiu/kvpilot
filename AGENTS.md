@@ -206,6 +206,7 @@ curl -s http://127.0.0.1:8086/api/preferences/version
 
 触发方式：`git tag vX.Y.Z && git push origin vX.Y.Z`，或在网页发布 Release、手动 dispatch。
 
+- GitHub Release 的标题与发布说明必须使用英文；中文详情保留在 `CHANGELOG.md` 与 `README_zh.md`。
 - **tag 必须指向包含最新 workflow 的提交**：release 事件执行的是 tag 所在提交里的 workflow，指向旧提交会跑旧流水线。
 - Docker：`docker-publish.yml` 推 Docker Hub `zhizuqiu/kvpilot`，amd64 + arm64，标签 `X.Y.Z`、`X.Y`、`latest`、`sha-*`。
 - 桌面端：`release-{macos,windows,linux}.yaml` 打包并上传 Release 附件。
